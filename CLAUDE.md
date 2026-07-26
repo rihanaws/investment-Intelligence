@@ -46,6 +46,15 @@ that is explicitly out of scope. The four scripts in `scripts/` are the only
 executable automation in this repo, and each does one narrow, verifiable
 thing.
 
+As of the curriculum's Day 15/18 milestones, the repo also holds the
+business-development infrastructure that sits downstream of the toolkit
+(`outreach/`, `landing/`) — not more production tooling, but the assets
+needed to actually sell what the toolkit produces. Four proof-of-run
+engagements against real SEC filings (see Provenance below) validated the
+toolkit itself before this shift; don't restart hardening work here without
+a specific reason (see `docs/SOP.md`'s note on diminishing returns from
+further speed runs).
+
 ## Hard rule: the perimeter
 
 Every deliverable this toolkit produces must stay inside the regulatory
@@ -78,6 +87,17 @@ sample-data/ Illustrative fixture CSVs (NOT real filings) so exhibits.py
              runs out of the box
 samples/     Fixtures for testing verify_quotes.py (valid + deliberately
              broken extraction JSON)
+outreach/    Day 15/19 target list + touch-tracking sheet (see its own
+             README) — committed, NOT gitignored, since it's business
+             infrastructure, not per-company work product. NOTE: contains
+             real named individuals (public newsletter writers) pulled via
+             web search; emails are deliberately left [VERIFY] rather than
+             guessed — see outreach/README.md before sending anything.
+landing/     Day 18 public landing page (self-contained static HTML, no
+             build step, no external dependencies) — committed, not
+             gitignored, since it's a reusable business asset like
+             templates/. See landing/README.md before publishing live —
+             the contact form does not actually send anywhere yet.
 ```
 
 `engagements/` (per-company work product: raw filings, converted text,

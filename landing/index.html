@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Desk — Sourced equity research, 48-hour turnaround</title>
+<meta name="description" content="Fixed-scope, fully sourced equity research briefs for RIAs and investment newsletters. Every claim tied to a filing. No recommendations.">
+<style>
+  :root {
+    --ink: #14202f;
+    --ink-soft: #2a3a4d;
+    --paper: #faf8f3;
+    --paper-raised: #ffffff;
+    --line: #d9d2c2;
+    --slate: #5c6672;
+    --accent: #9a2c2c;
+    --accent-soft: #c8747440;
+    --mono-bg: #f1ede2;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --max: 760px;
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #eef1f5;
+    --ink-soft: #c7ceda;
+    --paper: #10161f;
+    --paper-raised: #161e2a;
+    --line: #2c3441;
+    --slate: #8b93a1;
+    --accent: #e08a8a;
+    --accent-soft: #e08a8a33;
+    --mono-bg: #1b2330;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #eef1f5;
+      --ink-soft: #c7ceda;
+      --paper: #10161f;
+      --paper-raised: #161e2a;
+      --line: #2c3441;
+      --slate: #8b93a1;
+      --accent: #e08a8a;
+      --accent-soft: #e08a8a33;
+      --mono-bg: #1b2330;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- masthead ---------- */
+
+  header.masthead {
+    border-bottom: 1px solid var(--line);
+    padding: 20px 0;
+  }
+  .masthead .wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .wordmark small {
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: 0.68rem;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+  nav.masthead-links {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    display: flex;
+    gap: 20px;
+  }
+  nav.masthead-links a { color: var(--ink-soft); text-decoration: none; }
+  nav.masthead-links a:hover { color: var(--accent); }
+
+  /* ---------- cover / hero ---------- */
+
+  .cover {
+    padding: 64px 0 48px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4.4vw, 2.85rem);
+    line-height: 1.14;
+    font-weight: 700;
+    margin: 0 0 20px;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .dek {
+    font-size: 1.08rem;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    margin: 0 0 30px;
+  }
+  .cover-cta {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .btn {
+    display: inline-block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.92rem;
+    padding: 12px 22px;
+    border-radius: 3px;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff8f6;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .anchor-line {
+    margin-top: 26px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--slate);
+    border-left: 2px solid var(--line);
+    padding-left: 14px;
+  }
+  .anchor-line strong { color: var(--ink-soft); font-weight: 600; }
+
+  /* ---------- section rhythm ---------- */
+
+  section.doc-section {
+    padding: 52px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  section.doc-section:last-of-type { border-bottom: none; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 8px;
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .section-sub {
+    color: var(--slate);
+    font-size: 0.95rem;
+    margin: 0 0 28px;
+    max-width: 60ch;
+  }
+
+  /* ---------- SKU table ---------- */
+
+  .sku-table-wrap { overflow-x: auto; }
+  table.sku {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    min-width: 620px;
+  }
+  table.sku caption { display: none; }
+  table.sku th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slate);
+    font-weight: 600;
+    padding: 0 14px 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  table.sku td {
+    padding: 16px 14px 16px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.sku tr:last-child td { border-bottom: none; }
+  table.sku .sku-name {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  table.sku .price {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-soft);
+  }
+  table.sku .price strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  table.sku .turnaround {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    white-space: nowrap;
+    color: var(--slate);
+  }
+
+  .retainer-note {
+    margin-top: 18px;
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    padding: 14px 16px;
+    background: var(--mono-bg);
+    border-radius: 3px;
+    border-left: 3px solid var(--accent);
+  }
+  .retainer-note strong { color: var(--ink); }
+
+  /* ---------- anchor ladder ---------- */
+
+  .ladder {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .ladder-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+  }
+  .ladder-row:last-child { border-bottom: none; }
+  .ladder-row.us {
+    background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  }
+  .ladder-name { color: var(--ink-soft); }
+  .ladder-name strong { color: var(--ink); font-weight: 600; }
+  .ladder-price {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--slate);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ladder-row.us .ladder-price { color: var(--accent); font-weight: 700; }
+  .ladder-row.us .ladder-name strong { color: var(--accent); }
+  .ladder-caveat {
+    font-size: 0.82rem;
+    color: var(--slate);
+    margin-top: 10px;
+  }
+
+  /* ---------- scope grid ---------- */
+
+  .scope-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    font-size: 0.9rem;
+  }
+  @media (max-width: 560px) {
+    .scope-grid { grid-template-columns: 1fr; }
+  }
+  .scope-col { background: var(--paper-raised); padding: 18px 20px; }
+  .scope-col h3 {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+  .scope-col.yes h3 { color: var(--ink); }
+  .scope-col.no h3 { color: var(--accent); }
+  .scope-col ul { margin: 0; padding: 0; list-style: none; }
+  .scope-col li {
+    padding: 6px 0;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--line);
+  }
+  .scope-col li:first-child { border-top: none; }
+  .scope-col.yes li::before { content: "✓ "; color: var(--ink); font-weight: 700; }
+  .scope-col.no li::before { content: "✕ "; color: var(--accent); font-weight: 700; }
+
+  /* ---------- method steps ---------- */
+
+  .steps {
+    display: grid;
+    gap: 18px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 14px;
+  }
+  .step-mark {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    padding-top: 3px;
+  }
+  .step h4 {
+    margin: 0 0 4px;
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+  .step p { margin: 0; color: var(--slate); font-size: 0.9rem; }
+
+  /* ---------- perimeter quote ---------- */
+
+  .perimeter {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    border-left: 3px solid var(--accent);
+    padding-left: 20px;
+    font-style: italic;
+    margin: 0 0 20px;
+  }
+  .disclaimer-full {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    line-height: 1.7;
+    color: var(--slate);
+    background: var(--mono-bg);
+    border-radius: 4px;
+    padding: 18px 20px;
+  }
+  .disclaimer-full summary {
+    font-family: var(--sans);
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+    list-style: none;
+  }
+  .disclaimer-full summary::-webkit-details-marker { display: none; }
+  .disclaimer-full summary::before { content: "▸ "; color: var(--accent); }
+  .disclaimer-full[open] summary::before { content: "▾ "; }
+  .disclaimer-full p { margin: 12px 0 0; }
+
+  /* ---------- contact ---------- */
+
+  .contact-block {
+    padding: 52px 0 72px;
+  }
+  .contact-block h2 { margin-bottom: 10px; }
+  form.contact {
+    display: grid;
+    gap: 14px;
+    max-width: 480px;
+    margin-top: 26px;
+  }
+  form.contact label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 6px;
+  }
+  form.contact input,
+  form.contact textarea,
+  form.contact select {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--paper-raised);
+    color: var(--ink);
+  }
+  form.contact input:focus,
+  form.contact textarea:focus,
+  form.contact select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  form.contact textarea { min-height: 96px; resize: vertical; }
+  form.contact button { justify-self: start; margin-top: 6px; }
+  .form-note {
+    font-size: 0.82rem;
+    color: var(--slate);
+    margin-top: 4px;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 24px 0 40px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--slate);
+  }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+  @media (max-width: 560px) {
+    .cover { padding: 44px 0 36px; }
+    section.doc-section { padding: 40px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="wordmark">Research Desk<small>Impersonal &amp; Institutional Equity Research</small></div>
+    <nav class="masthead-links">
+      <a href="#skus">Products</a>
+      <a href="#method">Method</a>
+      <a href="#perimeter">Perimeter</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<section class="cover">
+  <div class="wrap">
+    <p class="eyebrow">Fixed-scope · fully sourced · 48-hour turnaround</p>
+    <h1>Equity research where every number <em>ties out</em>, and nothing tells you what to do with it.</h1>
+    <p class="dek">
+      We produce filing-derived research briefs for RIAs and investment newsletters — every claim traced to a cited SEC filing, every quote mechanically verified against the source text. No recommendations, no price targets, no reference to your holdings. Just the research input, delivered on a schedule you can plan around.
+    </p>
+    <div class="cover-cta">
+      <a class="btn btn-primary" href="#contact">Request a sample</a>
+      <a class="btn btn-ghost" href="#skus">See pricing</a>
+    </div>
+    <p class="anchor-line">
+      <strong>The precedent:</strong> boutique filing-research shops already sell exactly this — a full company brief for $500, delivered in 48 hours. That's the standard we build to.
+    </p>
+  </div>
+</section>
+
+<section class="doc-section" id="skus">
+  <div class="wrap">
+    <div class="section-head"><span class="section-num">01</span><h2>What you're buying</h2></div>
+    <p class="section-sub">Three fixed products. Scope, turnaround, and price are stated up front — no discovery call required to know what it costs.</p>
+
+    <div class="sku-table-wrap">
+      <table class="sku">
+        <caption>Product menu</caption>
+        <thead>
+          <tr><th>Product</th><th>Scope</th><th>Turnaround</th><th>Price</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="sku-name">Earnings&nbsp;Brief</td>
+            <td>One company, one quarter — reported vs. guided, guidance change, prepared-remarks language delta, analyst-question map</td>
+            <td class="turnaround">24 hrs</td>
+            <td class="price">$150–<strong>$400</strong></td>
+          </tr>
+          <tr>
+            <td class="sku-name">Company&nbsp;Deep-Dive</td>
+            <td>8–12 pages, five exhibits, full evidence appendix — segment analysis, guidance credibility, risk-factor changes, peer context</td>
+            <td class="turnaround">48 hrs</td>
+            <td class="price">$350–<strong>$750</strong></td>
+          </tr>
+          <tr>
+            <td class="sku-name">Thematic&nbsp;Screen</td>
+            <td>Up to 25 names, defined and reproducible universe, sourced criteria per cell, one-page note</td>
+            <td class="turnaround">72 hrs</td>
+            <td class="price">$400–<strong>$900</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="retainer-note"><strong>Monthly retainer:</strong> two deep-dives plus two earnings briefs (or one deep-dive plus a monthly screen) for $1,000–$2,500/mo — a fixed, named bundle, not open-ended hours.</p>
+
+    <p class="ladder-caveat" style="margin-top:34px; margin-bottom: 8px;">Priced against what the alternative actually costs:</p>
+    <div class="ladder">
+      <div class="ladder-row">
+        <span class="ladder-name">Bloomberg Terminal <span style="color:var(--slate)">— per seat, per year</span></span>
+        <span class="ladder-price">$20,000–$30,000</span>
+      </div>
+      <div class="ladder-row">
+        <span class="ladder-name">AlphaSense <span style="color:var(--slate)">— per seat, per year (reportedly)</span></span>
+        <span class="ladder-price">$10,000–$20,000</span>
+      </div>
+      <div class="ladder-row">
+        <span class="ladder-name">AI-native analyst tooling <span style="color:var(--slate)">— per analyst, per year</span></span>
+        <span class="ladder-price">$5,000–$15,000</span>
+      </div>
+      <div class="ladder-row us">
+        <span class="ladder-name"><strong>One Research Desk deep-dive</strong> <span style="color:var(--slate)">— no seat, no commitment</span></span>
+        <span class="ladder-price">$500</span>
+      </div>
+    </div>
+    <p class="ladder-caveat">A finished, cited document — not another seat to staff.</p>
+  </div>
+</section>
+
+<section class="doc-section" id="method">
+  <div class="wrap">
+    <div class="section-head"><span class="section-num">02</span><h2>How a claim earns its way into a report</h2></div>
+    <p class="section-sub">The same verification gauntlet runs on every deliverable, before it ships.</p>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-mark">01</span>
+        <div><h4>Primary sources only</h4><p>10-Ks, 10-Qs, 8-Ks, proxies, and earnings transcripts — pulled directly from SEC EDGAR and the issuer's own investor-relations site. Nothing secondhand.</p></div>
+      </div>
+      <div class="step">
+        <span class="step-mark">02</span>
+        <div><h4>Citation-forced extraction</h4><p>Every extracted fact carries a verbatim quote and a source location. If a claim can't be quoted, it doesn't ship — no inference, no "probably."</p></div>
+      </div>
+      <div class="step">
+        <span class="step-mark">03</span>
+        <div><h4>Mechanical verification</h4><p>A script checks every quote against the actual filing text, word for word. Non-zero failures block delivery — no exceptions, no hand-patching.</p></div>
+      </div>
+      <div class="step">
+        <span class="step-mark">04</span>
+        <div><h4>Adversarial second pass</h4><p>A second, independent read tries to find claims the first pass got wrong. Two readers disagreeing is cheap to catch here; a client catching it later is not.</p></div>
+      </div>
+      <div class="step">
+        <span class="step-mark">05</span>
+        <div><h4>Numeric tie-out</h4><p>Every figure traces to a filed number or a transparent, reproducible calculation from filed numbers — never a number that exists only in the narrative text.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="doc-section" id="perimeter">
+  <div class="wrap">
+    <div class="section-head"><span class="section-num">03</span><h2>What we don't do — deliberately</h2></div>
+    <p class="section-sub">This is a product-design decision, not a caveat. It's also what keeps this clean on your compliance side.</p>
+
+    <div class="scope-grid">
+      <div class="scope-col yes">
+        <h3>In scope</h3>
+        <ul>
+          <li>Documented factual analysis of public filings</li>
+          <li>Scenario &amp; sensitivity ranges under stated assumptions</li>
+          <li>Comparison against disclosed peer metrics</li>
+          <li>Summaries of management's stated guidance</li>
+          <li>Reproducible screens, exhibits, evidence appendices</li>
+        </ul>
+      </div>
+      <div class="scope-col no">
+        <h3>Never in scope</h3>
+        <ul>
+          <li>A recommendation, rating, or price target</li>
+          <li>Any reference to your holdings or portfolio</li>
+          <li>A fair-value conclusion presented as fact</li>
+          <li>Non-public information or issuer contact on your behalf</li>
+          <li>Anything a compliance officer would flag as advice</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="perimeter" style="margin-top:34px;">"Provider delivers factual and analytical research only. Provider does not provide investment advice, does not make recommendations to buy, sell, or hold any security, and does not consider Client's financial situation, objectives, or holdings."</p>
+
+    <details class="disclaimer-full">
+      <summary>Read the standing disclaimer that ships with every report</summary>
+      <p>This report is factual and analytical research prepared for the exclusive use of the recipient institution. It is not investment advice, is not personalized to any person's financial situation, objectives, or holdings, and contains no recommendation to buy, sell, or hold any security. It is prepared solely from sources cited herein. Provider is not a registered investment adviser and does not provide investment advisory services. Recipients make their own investment decisions. AI-assisted drafting tools were used in preparation; all factual assertions have been verified against the primary sources cited.</p>
+    </details>
+  </div>
+</section>
+
+<section class="contact-block" id="contact">
+  <div class="wrap">
+    <div class="section-head"><span class="section-num">04</span><h2>Request a sample</h2></div>
+    <p class="section-sub">Send a company you already cover and we'll send back the report structure and a redacted sample, no commitment. Or ask for a $350 first deep-dive.</p>
+
+    <form class="contact" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Sent — we reply within one business day';">
+      <div>
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" required>
+      </div>
+      <div>
+        <label for="firm">Firm / publication</label>
+        <input id="firm" name="firm" type="text" required>
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required>
+      </div>
+      <div>
+        <label for="product">Interested in</label>
+        <select id="product" name="product">
+          <option>Sample report (no commitment)</option>
+          <option>Earnings Brief — $150–$400</option>
+          <option>Company Deep-Dive — $350–$750</option>
+          <option>Thematic Screen — $400–$900</option>
+          <option>Monthly retainer — $1,000–$2,500/mo</option>
+        </select>
+      </div>
+      <div>
+        <label for="company">Company you'd like covered</label>
+        <input id="company" name="company" type="text" placeholder="e.g. a ticker you already track">
+      </div>
+      <div>
+        <label for="notes">Anything else</label>
+        <textarea id="notes" name="notes"></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Send request</button>
+      <p class="form-note">This form is a static template — wire it to your own inbox or form backend before publishing live.</p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Research Desk — factual, sourced, impersonal research.</span>
+    <span>Not a registered investment adviser · not investment advice</span>
+  </div>
+</footer>
+
+</body>
+</html>
