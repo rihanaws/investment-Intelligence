@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.key
+.DS_Store
+
+# local agent/tooling metadata — not project source
+.serena/
+
+# generated engagement artifacts — not template/sample files
+/out/
+/data/
+/engagements/
+*.pdf

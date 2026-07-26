@@ -1,0 +1,24 @@
+{
+  "company": "Sample Co",
+  "fiscal_period": "Q3 FY2025",
+  "segments": [
+    {
+      "name": "Segment B",
+      "revenue_usd_millions": 412.7,
+      "yoy_change_pct": null,
+      "source_doc": "10-Q Q3 FY2025",
+      "source_section": "Item 7 MD&A",
+      "exact_quote": "Segment B revenue was $412.7 million compared to $439.9 million in the prior-year period"
+    }
+  ],
+  "guidance": [],
+  "risk_factor_changes": [
+    {
+      "topic": "Supply chain concentration",
+      "change_type": "reworded",
+      "prior_language": "We rely on a limited number of suppliers for certain components.",
+      "current_language": "We rely on a limited number of suppliers for certain components, including one supplier that accounted for over 15% of our component purchases in fiscal 2024.",
+      "source_doc": "10-Q Q3 FY2025"
+    }
+  ]
+}

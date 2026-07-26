@@ -1,0 +1,16 @@
+{
+  "company": "Sample Co",
+  "fiscal_period": "Q3 FY2025",
+  "segments": [
+    {
+      "name": "Segment B",
+      "revenue_usd_millions": 412.7,
+      "yoy_change_pct": -6.2,
+      "source_doc": "10-Q Q3 FY2025",
+      "source_section": "Item 7 MD&A",
+      "exact_quote": "Segment B revenue soared to a record $412.7 million this quarter"
+    }
+  ],
+  "guidance": [],
+  "risk_factor_changes": []
+}
