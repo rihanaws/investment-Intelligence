@@ -35,15 +35,28 @@ COLOR_ACCENT = "#c00000"
 FIGSIZE = (10, 6)
 
 
+def escape_mathtext(text: str) -> str:
+    """Escape literal '$' so matplotlib doesn't treat dollar amounts as mathtext.
+
+    Titles and captions in this domain routinely contain dollar figures
+    (e.g. "+$107.7M"); matplotlib's default mathtext parser treats text
+    between a pair of unescaped '$' as an inline math expression and
+    silently mangles everything inside it (spaces vanish, words run
+    together). Escaping every '$' avoids that regardless of how many
+    dollar signs appear in the string.
+    """
+    return text.replace("$", r"\$")
+
+
 def finalize(fig, ax, title: str, source: str, out_path: Path, y_starts_at_zero: bool = False) -> None:
-    wrapped_title = "\n".join(textwrap.wrap(title, width=70))
+    wrapped_title = "\n".join(textwrap.wrap(escape_mathtext(title), width=70))
     ax.set_title(wrapped_title, fontsize=13, fontweight="bold", loc="left")
     if y_starts_at_zero:
         _, top = ax.get_ylim()
         ax.set_ylim(0, top)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    fig.text(0.01, 0.01, source, fontsize=8, color="#555555")
+    fig.text(0.01, 0.01, escape_mathtext(source), fontsize=8, color="#555555")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=DPI)

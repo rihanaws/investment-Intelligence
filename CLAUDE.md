@@ -3,6 +3,34 @@
 This file gives Claude Code (and any future session in this repo) the
 context needed to run this toolkit correctly.
 
+## Standing instruction: after every change
+
+Whenever you make a change in this repo — code, docs, templates, prompts,
+anything — before considering the task done:
+
+1. **Update this file (`CLAUDE.md`)** to reflect what changed: new scripts
+   or CLIs, new bugs found and fixed, new conventions, new tested CIKs/test
+   cases, anything a future session would otherwise have to rediscover.
+   Follow the existing pattern in this file — state what changed, why it
+   matters, and how to verify/reproduce it (see the Provenance section and
+   the per-script notes above for the expected level of detail).
+2. **Commit all changes**, including the CLAUDE.md update itself, with a
+   commit message describing what was done.
+3. **Push** to `origin main`.
+
+Do this for every substantive change, not just large ones — a one-line fix
+to `scripts/exhibits.py` still gets a CLAUDE.md note, a commit, and a push.
+The point is that this repo's history and CLAUDE.md should never drift out
+of sync with each other. If a push is blocked (e.g. GitHub email-privacy
+rejection, merge conflict), stop and surface it rather than silently
+skipping the push — see the git-identity fix documented in this repo's
+commit history if the email-privacy rejection recurs (repo-local
+`user.email` set to the GitHub noreply address).
+
+`engagements/` work (real company runs) is the one exception — those stay
+local and gitignored per the convention below; only the toolkit itself
+(scripts, templates, prompts, docs, CLAUDE.md) gets committed and pushed.
+
 ## What this project is
 
 A local production toolkit for fixed-scope, impersonal, factual equity
@@ -38,7 +66,7 @@ done.
 
 ## Repo layout
 
-```
+```text
 scripts/     Four CLI tools — see "Running the scripts" below
 templates/   Report skeleton, disclaimers, engagement letter, SKU sheet,
              rubric, evidence index/tie-out CSVs, invoice
@@ -59,7 +87,7 @@ real client filings and drafts stay out of version control unless the user
 explicitly says otherwise. The convention, established during the first real
 end-to-end run (Block, Inc.), is:
 
-```
+```text
 engagements/<company-slug>/
   raw/          downloaded .htm filings, straight from EDGAR
   txt/          cleaned plain-text conversions (see "Converting filings" below)
@@ -73,6 +101,7 @@ engagements/<company-slug>/
 ## Running the scripts
 
 Set up once:
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -82,9 +111,11 @@ pip install -r requirements.txt
 Before running for real, edit the `USER_AGENT` constant at the top of the
 file to a real name/email — the SEC requires a descriptive User-Agent and
 will 403/block generic ones.
+
 ```bash
 python scripts/financials.py <CIK> <tag1> [<tag2> ...] --out out/company.csv
 ```
+
 CIK can be entered with or without leading zeros. Tag names are XBRL
 us-gaap tags (e.g. `Revenues`, `Assets`, `NetIncomeLoss`) — see
 `docs/reference/tag-map.md` for known tag variants per concept, and add to
@@ -175,11 +206,14 @@ python scripts/exhibits.py segment-revenue --in <reshaped.csv> --out out/01.png 
 `--title` must always be a specific finding, never generic chart-content
 text ("Segment Revenue" is wrong; state what the data shows). Long titles
 wrap automatically; the risk-factor-delta table wraps cell text and renders
-empty values as "—" rather than the literal string "nan" — both were real
-bugs caught and fixed during the first live run, so don't regress them.
-`segment-revenue`'s x-axis preserves the input CSV's row order (first-seen
-order) rather than sorting periods alphabetically — feed it chronologically
-ordered rows.
+empty values as "—" rather than the literal string "nan"; titles/sources
+containing a literal `$` are escaped before rendering so matplotlib doesn't
+treat text between two `$` as mathtext (this was a real bug: a title like
+"net income of +$107.7M was driven by $182.5M" silently lost the words
+between the two dollar amounts) — all three were real bugs caught and fixed
+across two live runs, so don't regress them. `segment-revenue`'s x-axis
+preserves the input CSV's row order (first-seen order) rather than sorting
+periods alphabetically — feed it chronologically ordered rows.
 
 ## Before shipping any report
 
@@ -201,17 +235,40 @@ python scripts/exhibits.py all --data-dir sample-data/ --out-dir /tmp/exhibits-t
 If you touch `financials.py`, smoke-test it against a real CIK before
 considering the change done — the XBRL response shape has enough real-world
 variance (missing tags, restatements, instant vs. duration facts) that
-fixture data alone won't catch regressions. Two CIKs have already served this
-purpose and are good defaults: `0000320193` (Apple — simple, single-segment)
-and `1512673` (Block, Inc. — multi-segment, category relabeling across
-filings, a real historical restatement; the harder case).
+fixture data alone won't catch regressions. Three CIKs have already served
+this purpose and are good defaults: `0000320193` (Apple — simple,
+single-segment), `1512673` (Block, Inc. — multi-segment, category
+relabeling across filings, a real historical restatement; the harder case),
+and `1561550` (Datadog, Inc. — single reportable segment but a different
+revenue-tag convention (`RevenueFromContractWithCustomerExcludingAssessedTax`
+instead of `Revenues`), zero restatements — a useful contrast case for
+confirming `was_restated` doesn't false-positive on a clean filer).
+
+If you touch `scripts/exhibits.py`, test with a title/source string
+containing at least two `$`-prefixed dollar amounts before considering the
+change done — this is exactly the shape that triggered the mathtext bug
+above and the sample-data fixtures don't happen to exercise it.
 
 ## Provenance
 
 This toolkit was scaffolded from the *30-Day Research Desk* curriculum, then
-validated end-to-end against Block, Inc.'s real SEC filings (July 2026) —
-see `engagements/block-inc/` locally (gitignored, not in this repo) for the
-full proof-of-run artifacts: evidence index, extraction JSON, verification
-output, generated exhibits, and a rubric-scored Spec Report v0 (87/100).
-That run is what surfaced every fix described above; none of it was
-speculative hardening.
+validated end-to-end twice against real SEC filings (both July 2026, per the
+curriculum's Day 9-10 "speed run in a different sector, then rewrite the SOP
+from measurement"):
+
+- **Run #1 — Block, Inc.** (multi-segment fintech). `engagements/block-inc/`
+  locally (gitignored, not in this repo). Spec Report v0 scored 87/100.
+  Surfaced and fixed: the iXBRL hidden-data pollution bug, the
+  `was_restated` YTD/quarterly conflation bug, and the exhibits.py
+  title-clipping/"nan"-rendering bugs.
+- **Run #2 — Datadog, Inc.** (single-segment SaaS, deliberately different
+  sector). `engagements/datadog/` locally (gitignored). Spec Report v0
+  scored 88/100, produced in roughly half the wall-clock time of run #1.
+  Confirmed run #1's fixes generalized to a new filer (no repeat bugs in
+  filing conversion or restatement detection), and surfaced one new bug:
+  the exhibits.py mathtext/`$`-escaping issue.
+
+`docs/SOP.md` has been rewritten with measured cycle times from both runs
+per the curriculum's instruction — see its "Measured cycle times" section.
+Every fix and every timing figure in this file traces to one of these two
+runs; none of it is speculative hardening.
