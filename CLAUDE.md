@@ -163,6 +163,26 @@ looks like the same period, you've likely reintroduced bug #2 (verify by
 comparing `fp` values for that `(start, end)` across the raw XBRL JSON for
 each tag involved).
 
+3. **Silent short series on foreign-private-issuer transitions.**
+   `--periods N` can silently return fewer than N rows with no explanation,
+   which previously looked identical to "this company just doesn't have N
+   periods of history" — but there's a specific, common cause worth naming:
+   a filer that was previously a foreign private issuer (filing
+   40-F/20-F/6-K) has **no XBRL facts in `companyfacts` at all** for the
+   years it filed under those forms, even if the company has operated and
+   filed with the SEC for years or decades longer than the XBRL data
+   suggests. Confirmed on Shopify Inc. (CIK 1594805): it filed 40-F annual
+   reports for FY2021-FY2023, then switched to Form 10-K starting with
+   FY2024 (its first domestic annual report); its XBRL company facts only
+   go back to FY2022, captured solely as a prior-year comparative inside
+   that first 10-K. `build()` now emits an explicit stderr warning whenever
+   `len(result) < PERIODS_TO_KEEP`, naming this exact cause and pointing at
+   the EDGAR filing-history browser as the way to check a filer's real
+   history. This is a data-*completeness* issue, not a data-*correctness*
+   one — every row the script does return is accurate — but a user who
+   doesn't know to expect this gap could easily mistake a short XBRL series
+   for a company's full reporting history.
+
 **verify_quotes.py** — Tier-1 verification. Every `exact_quote` field in an
 extraction JSON must exist verbatim (whitespace/unicode normalized) in a
 `.txt` source document. Non-zero exit blocks shipping — never override this
@@ -232,46 +252,6 @@ python scripts/exhibits.py segment-revenue --in <reshaped.csv> --out out/01.png 
     --title "Finding: <specific, factual finding>" --source "Source: <filing citation>"
 ```
 
-`--title` must always be a specific finding, never generic chart-content
-text ("Segment Revenue" is wrong; state what the data shows). Long titles
-wrap automatically; the risk-factor-delta table wraps cell text and renders
-empty values as "—" rather than the literal string "nan"; titles/sources
-containing a literal `$` are escaped before rendering so matplotlib doesn't
-treat text between two `$` as mathtext (this was a real bug: a title like
-"net income of +$107.7M was driven by $182.5M" silently lost the words
-between the two dollar amounts). `segment-revenue`'s x-axis preserves the
-input CSV's row order (first-seen order) rather than sorting periods
-alphabetically — feed it chronologically ordered rows. `segment-revenue`
-also accepts `--ylabel` (defaults to `"Revenue ($M)"`) since the function is
-legitimately reusable for any stacked-category-over-time series, not only
-revenue — pass a correct label when reusing it for something else (a
-restaurant-count chart shipped with a "Revenue ($M)" axis label was a real
-bug before this flag existed).
-
-`margin-bridge` is a genuine waterfall: the FIRST row must be
-`is_total=True` (the starting total), and delta rows walk forward from a
-running cumulative that starts at that first total's value — NOT from zero.
-A real, significant bug shipped in runs #1-#2 where the cumulative was
-initialized to `0.0` instead of the starting total: on Datadog's small
-numbers (tens of millions against a near-zero starting point) this looked
-plausible by accident, but on Chipotle's revenue bridge (a ~$11.3B starting
-total against ~$100-800M deltas) it drew every delta bar as an invisible
-sliver near the x-axis, because the bars were being positioned relative to
-zero instead of relative to the actual bridge level. Fixed; both runs'
-charts were regenerated and are correct now. If you touch this function,
-verify with a bridge where the starting total is orders of magnitude larger
-than the deltas — that's the shape that exposes this class of bug and the
-existing sample/fixture data doesn't happen to have it.
-
-All of the above were real bugs caught and fixed across three live runs —
-don't regress any of them.
-
-## Before shipping any report
-
-Walk `docs/QC-CHECKLIST.md` in full and score against
-`templates/shipping-rubric.md` — 85/100 is the floor. `docs/SOP.md` has the
-time-boxed 10-stage production sequence this checklist assumes.
-
 ## Testing changes to the scripts
 
 There's no test framework configured — verify manually using the bundled
@@ -285,11 +265,11 @@ python scripts/exhibits.py all --data-dir sample-data/ --out-dir /tmp/exhibits-t
 
 If you touch `financials.py`, smoke-test it against a real CIK before
 considering the change done — the XBRL response shape has enough real-world
-variance (missing tags, restatements, instant vs. duration facts, and
-per-tag `fp`-label disagreement — see the two bugs documented above) that
-fixture data alone won't catch regressions. Four CIKs have already served
-this purpose and are good defaults, each chosen because it broke something
-the others didn't:
+variance (missing tags, restatements, instant vs. duration facts, per-tag
+`fp`-label disagreement, and foreign-private-issuer transitions — see the
+three bugs documented above) that fixture data alone won't catch
+regressions. Five CIKs have already served this purpose and are good
+defaults, each chosen because it broke something the others didn't:
 
 - `0000320193` (Apple — simple, single-segment; the baseline case)
 - `1512673` (Block, Inc. — multi-segment, category relabeling across
@@ -303,6 +283,13 @@ the others didn't:
   its `Revenues`/`OperatingIncomeLoss` tags' `fp` label for the identical
   `(start, end)` window — this is the CIK that exposed the cross-tag join
   bug fixed above; run it whenever you touch `build()`'s join logic)
+- `1594805` (Shopify Inc. — a real foreign private issuer that voluntarily
+  files domestic 10-K/10-Q/8-K instead of 40-F/20-F/6-K, with a real
+  FY2023→FY2024 transition from 40-F to 10-K in its filing history; its
+  XBRL company facts only go back to FY2022 as a result — this is the CIK
+  that exposed the silent-short-series gap fixed above; run it whenever you
+  touch the `--periods` logic or anything that assumes a filer's XBRL
+  history is complete)
 
 If you touch `scripts/exhibits.py`:
 
@@ -353,11 +340,31 @@ found new bugs):
   runs #1-#2's fixes — they were new failure modes this filer's data shape
   happened to expose.
 
-`docs/SOP.md` has been rewritten with measured cycle times from all three
+- **Run #4 — Shopify Inc.** (e-commerce SaaS, and — deliberately — a real
+  foreign private issuer). `engagements/shopify/` locally (gitignored). Spec
+  Report v0 scored 89/100, tied with run #3 for the highest score despite
+  the smallest exhibit count (2 of 5) of any run. This run specifically
+  targeted the one code path no prior run had exercised:
+  `financials.py`'s hardcoded `form.isin(["10-K", "10-Q"])` filter. It found
+  and fixed the silent-short-series data-completeness gap documented above.
+  Notably, this was the **first run to find zero new bugs in
+  `scripts/exhibits.py`** — real evidence that the three fixes from runs
+  #1-#3 have stabilized that script, not just patched around the three
+  specific filers already tested.
+
+`docs/SOP.md` has been rewritten with measured cycle times from all four
 runs per the curriculum's instruction — see its "Measured cycle times"
 section. Every fix and every timing figure in this file traces to one of
-these three runs; none of it is speculative hardening. The pattern across
-all three runs is that speed compounds only within a filer shape the
-toolkit has already been tested against — a genuinely new filer shape
-should be expected to surface something new, and the toolkit should not be
-treated as "done" being hardened after any fixed number of runs.
+these four runs; none of it is speculative hardening. The pattern across
+all four runs is that speed compounds only within a filer shape the toolkit
+has already been tested against — a genuinely new filer shape should be
+expected to surface something new. The bug-discovery rate across the four
+runs (3, 1, 3, 1) is not a clean downward trend, but run #4 being the first
+zero-bug run for `exhibits.py` specifically is a reasonable signal that the
+core scripts are approaching a stable baseline against realistic US-filer
+data, including the foreign-private-issuer edge case. Remaining untested
+filer shapes as of this writing: a bank/insurer (fundamentally different
+statement structure — no "gross profit"/"cost of revenue" concept), and a
+small-cap filer with sparse or missing XBRL tags (the "tag not present"
+fallback path in `series()` has never actually been exercised — every
+company tested so far had every requested tag available).

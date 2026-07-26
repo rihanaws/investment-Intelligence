@@ -134,7 +134,27 @@ def build(cik: str, tags: list[str]) -> pd.DataFrame:
     merged = pd.concat(frames, axis=1).reset_index().sort_values("end")
     merged.insert(0, "entity_name", entity_name)
     merged.insert(1, "cik", cik)
-    return merged.tail(PERIODS_TO_KEEP)
+    result = merged.tail(PERIODS_TO_KEEP)
+
+    if len(result) < PERIODS_TO_KEEP:
+        print(
+            f"WARNING: requested {PERIODS_TO_KEEP} periods but only {len(result)} are "
+            "available in SEC XBRL company facts for the requested tags. This script "
+            'only reads facts tagged under form "10-K"/"10-Q" — a filer that was a '
+            "foreign private issuer (filing 40-F/20-F/6-K) for part of its reporting "
+            "history will have NO XBRL facts here for those years, even though the "
+            "company existed and filed with the SEC. Confirmed on Shopify Inc. "
+            "(CIK 1594805): its SEC XBRL company facts only go back to FY2022 "
+            "(as a comparative in its first domestic 10-K, filed 2025), even though "
+            "Shopify filed 40-F annual reports back to 2016. Do not assume the period "
+            "count returned here is the company's full reporting history — check "
+            "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK="
+            f"{cik}&type=10-K for the full filing history, and pull pre-domestic-filing "
+            "figures directly from 40-F/20-F filings by hand if an engagement needs them.",
+            file=sys.stderr,
+        )
+
+    return result
 
 
 if __name__ == "__main__":
