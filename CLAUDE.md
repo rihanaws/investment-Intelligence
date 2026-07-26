@@ -121,18 +121,47 @@ us-gaap tags (e.g. `Revenues`, `Assets`, `NetIncomeLoss`) — see
 `docs/reference/tag-map.md` for known tag variants per concept, and add to
 that file when you discover a new filer's quirk.
 
-`was_restated` is keyed on `(start, end, fp)`, not just `(end, fp)` — this
-matters because duration facts (revenue, income) are reported for multiple
-overlapping spans (a 3-month quarterly figure AND a 6-month YTD figure can
-share the same `end`/`fp`), and only the single-quarter span is kept
-(filtered to ~80-100 day / ~350-380 day spans). If you see `was_restated`
-flip to `True` for a suspiciously large fraction of rows after touching this
-function, you've likely reintroduced the YTD/quarterly conflation bug —
-verify by comparing `start` dates for the flagged rows before assuming it's
-a real restatement. Confirmed against Block, Inc.'s real XBRL data: the
-fixed logic correctly flagged exactly one genuine restatement (Q1 FY2023 net
-income: -$16.8M as originally filed vs. $98.3M as the later-filed
-comparative) instead of nearly every row.
+Two related but distinct fp/period bugs have been found and fixed in this
+script — both matter, and both are easy to reintroduce if you "simplify"
+the period-identity logic without understanding why it's shaped this way:
+
+1. **`was_restated` false positives from YTD/quarterly conflation.**
+   Duration facts (revenue, income) are reported for multiple overlapping
+   spans (a 3-month quarterly figure AND a 6-month YTD figure can share the
+   same `end`), so `series()` filters to single-quarter spans only (~80-100
+   day / ~350-380 day windows) before doing anything else. Skipping this
+   filter makes `was_restated` flip `True` for a huge fraction of rows
+   because it's comparing a YTD value against a quarterly value and calling
+   the difference a restatement. Confirmed against Block, Inc.'s real XBRL
+   data: the fix correctly flagged exactly one genuine restatement (Q1
+   FY2023 net income: -$16.8M as originally filed vs. $98.3M as the
+   later-filed comparative) instead of nearly every row.
+2. **Cross-tag join silently dropping data because of `fp` mismatches.**
+   `series()`'s own dedup/restatement key is `(start, end)` — NOT `(start,
+   end, fp)`. `fp` (the fiscal-period label, e.g. "Q2") is metadata about
+   how the filer labeled a filing, not part of the period's identity, and a
+   single filer can label the IDENTICAL `(start, end)` window with different
+   `fp` values across different tags. Confirmed on Chipotle, Inc.: the
+   `Revenues` tag reports 2024-04-01..2024-06-30 as `fp="Q2"`, while
+   `NetIncomeLoss` reports the SAME window as `fp="Q3"`, in the same set of
+   filings. `build()`'s cross-tag join is on `(start, end)` alone for the
+   same reason — joining on `fp` too silently produced blank rows for any
+   period where the tags disagreed on `fp` labeling (a real, previously
+   shipped bug: several Chipotle rows had `Revenues` and
+   `OperatingIncomeLoss` as `NaN` while `NetIncomeLoss` was populated, for
+   what was actually the same reporting period). `fy`/`fp`/`form`/`filed`
+   are still carried through as **display metadata** (taken from whichever
+   requested tag reports first) — just never used as part of the join or
+   dedup key. `was_restated` is tracked **per tag**, suffixed
+   `<tag>_was_restated` in the output CSV, since restatement is a property
+   of one series' reported values, not of the period as a whole.
+
+If you see `was_restated` flip `True` for a suspicious fraction of rows,
+you've likely reintroduced bug #1 (verify by comparing `start` dates). If
+you see `NaN` values appear for one tag while others are populated for what
+looks like the same period, you've likely reintroduced bug #2 (verify by
+comparing `fp` values for that `(start, end)` across the raw XBRL JSON for
+each tag involved).
 
 **verify_quotes.py** — Tier-1 verification. Every `exact_quote` field in an
 extraction JSON must exist verbatim (whitespace/unicode normalized) in a
@@ -210,10 +239,32 @@ empty values as "—" rather than the literal string "nan"; titles/sources
 containing a literal `$` are escaped before rendering so matplotlib doesn't
 treat text between two `$` as mathtext (this was a real bug: a title like
 "net income of +$107.7M was driven by $182.5M" silently lost the words
-between the two dollar amounts) — all three were real bugs caught and fixed
-across two live runs, so don't regress them. `segment-revenue`'s x-axis
-preserves the input CSV's row order (first-seen order) rather than sorting
-periods alphabetically — feed it chronologically ordered rows.
+between the two dollar amounts). `segment-revenue`'s x-axis preserves the
+input CSV's row order (first-seen order) rather than sorting periods
+alphabetically — feed it chronologically ordered rows. `segment-revenue`
+also accepts `--ylabel` (defaults to `"Revenue ($M)"`) since the function is
+legitimately reusable for any stacked-category-over-time series, not only
+revenue — pass a correct label when reusing it for something else (a
+restaurant-count chart shipped with a "Revenue ($M)" axis label was a real
+bug before this flag existed).
+
+`margin-bridge` is a genuine waterfall: the FIRST row must be
+`is_total=True` (the starting total), and delta rows walk forward from a
+running cumulative that starts at that first total's value — NOT from zero.
+A real, significant bug shipped in runs #1-#2 where the cumulative was
+initialized to `0.0` instead of the starting total: on Datadog's small
+numbers (tens of millions against a near-zero starting point) this looked
+plausible by accident, but on Chipotle's revenue bridge (a ~$11.3B starting
+total against ~$100-800M deltas) it drew every delta bar as an invisible
+sliver near the x-axis, because the bars were being positioned relative to
+zero instead of relative to the actual bridge level. Fixed; both runs'
+charts were regenerated and are correct now. If you touch this function,
+verify with a bridge where the starting total is orders of magnitude larger
+than the deltas — that's the shape that exposes this class of bug and the
+existing sample/fixture data doesn't happen to have it.
+
+All of the above were real bugs caught and fixed across three live runs —
+don't regress any of them.
 
 ## Before shipping any report
 
@@ -234,27 +285,48 @@ python scripts/exhibits.py all --data-dir sample-data/ --out-dir /tmp/exhibits-t
 
 If you touch `financials.py`, smoke-test it against a real CIK before
 considering the change done — the XBRL response shape has enough real-world
-variance (missing tags, restatements, instant vs. duration facts) that
-fixture data alone won't catch regressions. Three CIKs have already served
-this purpose and are good defaults: `0000320193` (Apple — simple,
-single-segment), `1512673` (Block, Inc. — multi-segment, category
-relabeling across filings, a real historical restatement; the harder case),
-and `1561550` (Datadog, Inc. — single reportable segment but a different
-revenue-tag convention (`RevenueFromContractWithCustomerExcludingAssessedTax`
-instead of `Revenues`), zero restatements — a useful contrast case for
-confirming `was_restated` doesn't false-positive on a clean filer).
+variance (missing tags, restatements, instant vs. duration facts, and
+per-tag `fp`-label disagreement — see the two bugs documented above) that
+fixture data alone won't catch regressions. Four CIKs have already served
+this purpose and are good defaults, each chosen because it broke something
+the others didn't:
 
-If you touch `scripts/exhibits.py`, test with a title/source string
-containing at least two `$`-prefixed dollar amounts before considering the
-change done — this is exactly the shape that triggered the mathtext bug
-above and the sample-data fixtures don't happen to exercise it.
+- `0000320193` (Apple — simple, single-segment; the baseline case)
+- `1512673` (Block, Inc. — multi-segment, category relabeling across
+  filings, a real historical restatement)
+- `1561550` (Datadog, Inc. — single reportable segment but a different
+  revenue-tag convention (`RevenueFromContractWithCustomerExcludingAssessedTax`
+  instead of `Revenues`), zero restatements — confirms `was_restated`
+  doesn't false-positive on a clean filer)
+- `1058090` (Chipotle Mexican Grill, Inc. — single segment, `Revenues` tag,
+  zero restatements, but its `NetIncomeLoss` tag's `fp` label disagrees with
+  its `Revenues`/`OperatingIncomeLoss` tags' `fp` label for the identical
+  `(start, end)` window — this is the CIK that exposed the cross-tag join
+  bug fixed above; run it whenever you touch `build()`'s join logic)
+
+If you touch `scripts/exhibits.py`:
+
+- Test with a title/source string containing at least two `$`-prefixed
+  dollar amounts (the mathtext-escaping bug's shape).
+- Test `margin-bridge` with a starting total that's orders of magnitude
+  larger than its delta rows, e.g. a multi-billion-dollar revenue bridge
+  with ~$100M-scale deltas (the waterfall-cumulative bug's shape) — visually
+  inspect the output PNG, don't just check the exit code, since this bug
+  produced a valid-looking file with invisible/wrong bars.
+- If reusing `segment-revenue` for non-revenue data, confirm `--ylabel` is
+  passed and the rendered axis label is correct — don't rely on the default.
+
+None of the sample/fixture data in `sample-data/` happens to exercise any
+of these three shapes, which is exactly why they weren't caught until real
+filings were run through the toolkit.
 
 ## Provenance
 
 This toolkit was scaffolded from the *30-Day Research Desk* curriculum, then
-validated end-to-end twice against real SEC filings (both July 2026, per the
-curriculum's Day 9-10 "speed run in a different sector, then rewrite the SOP
-from measurement"):
+validated end-to-end three times against real SEC filings (all July 2026,
+per the curriculum's Day 9-10 "speed run in a different sector, then rewrite
+the SOP from measurement" — extended here to three runs since run #3 still
+found new bugs):
 
 - **Run #1 — Block, Inc.** (multi-segment fintech). `engagements/block-inc/`
   locally (gitignored, not in this repo). Spec Report v0 scored 87/100.
@@ -267,8 +339,25 @@ from measurement"):
   Confirmed run #1's fixes generalized to a new filer (no repeat bugs in
   filing conversion or restatement detection), and surfaced one new bug:
   the exhibits.py mathtext/`$`-escaping issue.
+- **Run #3 — Chipotle Mexican Grill, Inc.** (restaurant/consumer, a third
+  distinct sector). `engagements/chipotle/` locally (gitignored). Spec
+  Report v0 scored 89/100 — the highest of the three, despite producing
+  only 2 of 5 exhibits (this filer's single-segment structure and lack of
+  numeric guidance left less to exhibit). This was the most consequential
+  run for tooling correctness: it found the cross-tag `fp`-mismatch join
+  bug in `financials.py` (arguably the most serious bug found across all
+  three runs, since it silently produced blank data instead of an obviously
+  wrong number) and two further bugs in `exhibits.py` (the margin-bridge
+  waterfall math, and a hardcoded "Revenue ($M)" axis label on a
+  restaurant-count chart). None of these three bugs were regressions from
+  runs #1-#2's fixes — they were new failure modes this filer's data shape
+  happened to expose.
 
-`docs/SOP.md` has been rewritten with measured cycle times from both runs
-per the curriculum's instruction — see its "Measured cycle times" section.
-Every fix and every timing figure in this file traces to one of these two
-runs; none of it is speculative hardening.
+`docs/SOP.md` has been rewritten with measured cycle times from all three
+runs per the curriculum's instruction — see its "Measured cycle times"
+section. Every fix and every timing figure in this file traces to one of
+these three runs; none of it is speculative hardening. The pattern across
+all three runs is that speed compounds only within a filer shape the
+toolkit has already been tested against — a genuinely new filer shape
+should be expected to surface something new, and the toolkit should not be
+treated as "done" being hardened after any fixed number of runs.

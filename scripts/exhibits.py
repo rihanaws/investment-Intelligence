@@ -64,32 +64,59 @@ def finalize(fig, ax, title: str, source: str, out_path: Path, y_starts_at_zero:
     print(f"Wrote {out_path}")
 
 
-def exhibit_segment_revenue(df: pd.DataFrame, title: str, source: str, out_path: Path) -> None:
-    """Stacked bar: revenue by segment over periods. Expects columns: period, segment, revenue."""
+def exhibit_segment_revenue(df: pd.DataFrame, title: str, source: str, out_path: Path, ylabel: str = "Revenue ($M)") -> None:
+    """Stacked bar: a value by category over periods. Expects columns:
+    period, segment, revenue — despite the column/function names, this works
+    for any stacked-category-over-time series (e.g. restaurant counts), not
+    only revenue; pass --ylabel to correct the axis label when reusing it
+    for non-revenue data (a mislabeled "Revenue ($M)" axis on a restaurant-
+    count chart was a real bug found during speed run #3)."""
     period_order = list(dict.fromkeys(df["period"]))  # preserve first-seen (source) order
     pivot = df.pivot_table(index="period", columns="segment", values="revenue", aggfunc="sum").fillna(0)
     pivot = pivot.reindex(period_order)
     fig, ax = plt.subplots(figsize=FIGSIZE)
     colors = [COLOR_PRIMARY, COLOR_SECONDARY, COLOR_ACCENT]
     pivot.plot(kind="bar", stacked=True, ax=ax, color=colors[: len(pivot.columns)])
-    ax.set_ylabel("Revenue ($M)")
+    ax.set_ylabel(ylabel)
     ax.legend(frameon=False)
     finalize(fig, ax, title, source, out_path, y_starts_at_zero=True)
 
 
 def exhibit_margin_bridge(df: pd.DataFrame, title: str, source: str, out_path: Path) -> None:
-    """Bridge chart from prior-period margin to current, driven by named components.
+    """Waterfall bridge from a starting total to an ending total, via named
+    delta components. Expects columns: label, value, is_total (bool); the
+    FIRST row must be is_total=True (the starting total) and delta rows walk
+    forward from it — this also works for a dollar-revenue bridge, not only
+    a percentage-point margin bridge, despite the "Margin (pp)" y-axis label
+    (label is domain-specific; override by editing this function if your
+    bridge isn't a margin).
 
-    Expects columns: label, value, is_total (bool)."""
+    A running "cumulative" is the current bridge level: it starts at the
+    first total's value (NOT zero — a bug fixed after speed run #3 drew every
+    delta bar from zero instead of from the prior total, making a
+    multi-billion-dollar starting total swallow every delta bar into an
+    invisible sliver near the x-axis) and each delta bar is drawn from the
+    current cumulative to the next. An is_total row (other than the first)
+    draws as a full bar from zero, for a visual "landing point" check against
+    the running cumulative — they should match; if they don't, the deltas
+    don't sum to the stated ending total and the input data is wrong."""
     fig, ax = plt.subplots(figsize=FIGSIZE)
-    cumulative = 0.0
+    cumulative = None
     for _, row in df.iterrows():
         is_total = bool(row["is_total"])
-        color = COLOR_SECONDARY if is_total else COLOR_PRIMARY
-        base = 0.0 if is_total else cumulative
-        ax.bar(row["label"], row["value"], bottom=base, color=color)
-        if not is_total:
-            cumulative += row["value"]
+        if is_total and cumulative is None:
+            # starting total: full bar from zero, and the bridge begins here
+            ax.bar(row["label"], row["value"], bottom=0.0, color=COLOR_SECONDARY)
+            cumulative = row["value"]
+            continue
+        if is_total:
+            # ending (or intermediate) total: full bar from zero as a landing-point check
+            ax.bar(row["label"], row["value"], bottom=0.0, color=COLOR_SECONDARY)
+            cumulative = row["value"]
+            continue
+        base = min(cumulative, cumulative + row["value"])
+        ax.bar(row["label"], abs(row["value"]), bottom=base, color=COLOR_PRIMARY)
+        cumulative += row["value"]
     ax.set_ylabel("Margin (pp)")
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
     finalize(fig, ax, title, source, out_path, y_starts_at_zero=False)
@@ -194,6 +221,9 @@ def main() -> None:
         p.add_argument("--out", dest="output_png", type=Path, required=True)
         p.add_argument("--title", required=True, help="Finding-based title, e.g. 'Finding: ...'")
         p.add_argument("--source", required=True, help="Source-line caption, e.g. 'Source: 10-K FY2025'")
+        if name == "segment-revenue":
+            p.add_argument("--ylabel", default="Revenue ($M)",
+                            help="Y-axis label; override when reusing this chart for non-revenue data (e.g. 'Restaurant Count')")
 
     p_all = sub.add_parser("all", help="Generate all five exhibits from sample data")
     p_all.add_argument("--data-dir", type=Path, default=Path("sample-data"))
@@ -217,7 +247,10 @@ def main() -> None:
         return
 
     df = pd.read_csv(args.input_csv)
-    REGISTRY[args.command](df, args.title, args.source, args.output_png)
+    if args.command == "segment-revenue":
+        REGISTRY[args.command](df, args.title, args.source, args.output_png, ylabel=args.ylabel)
+    else:
+        REGISTRY[args.command](df, args.title, args.source, args.output_png)
 
 
 if __name__ == "__main__":

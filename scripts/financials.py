@@ -76,16 +76,23 @@ def series(facts: dict, tag: str, unit: str = "USD") -> pd.DataFrame:
     # A period can legitimately appear in multiple filings (e.g. a prior-year
     # comparative repeated in each subsequent 10-K) with the SAME value — that
     # is not a restatement. Only flag was_restated when the reported value for
-    # a given period actually differs across filings. Key on (start, end, fp)
-    # so quarterly and YTD spans of the same tag are never conflated. Keep the
-    # most recently filed observation either way.
-    period_key = ["start", "end", "fp"] if "start" in df.columns else ["end", "fp"]
+    # a given period actually differs across filings. Key on (start, end) —
+    # NOT (start, end, fp) — because a filer's own fp label for an identical
+    # (start, end) window can differ between tags (e.g. Chipotle tags
+    # Revenues for 2024-04-01..2024-06-30 as fp="Q2" but NetIncomeLoss for the
+    # SAME window as fp="Q3" in the same filing set). fp/fy/form describe how
+    # the filer labeled the filing, not what period the fact covers — (start,
+    # end) is the only reliable period identity. Keep the most recently filed
+    # observation either way.
+    period_key = ["start", "end"] if "start" in df.columns else ["end"]
     df = df.sort_values(["end", "filed"])
     distinct_vals = df.groupby(period_key)["val"].transform("nunique")
     df["was_restated"] = distinct_vals > 1
     df = df.drop_duplicates(subset=period_key, keep="last")
 
-    out = df[["end", "fy", "fp", "form", "val", "filed", "was_restated"]].copy()
+    cols = ["start", "end", "fy", "fp", "form", "val", "filed", "was_restated"]
+    cols = [c for c in cols if c in df.columns]
+    out = df[cols].copy()
     return out.rename(columns={"val": tag}).reset_index(drop=True)
 
 
@@ -94,14 +101,35 @@ def build(cik: str, tags: list[str]) -> pd.DataFrame:
     entity_name = facts.get("entityName", "UNKNOWN")
     print(f"Entity: {entity_name}", file=sys.stderr)
 
+    # Join across tags on (start, end) — the only period identity that's
+    # stable across tags for this filer. A filer's own fy/fp/form/filed
+    # labels for a given tag can legitimately differ from another tag's
+    # labels for the identical (start, end) window (see the comment in
+    # series() re: Chipotle: Revenues tags 2024-04-01..2024-06-30 as
+    # fp="Q2" while NetIncomeLoss tags the SAME window as fp="Q3"). Display
+    # metadata (fy/fp/form/filed) is taken from whichever requested tag
+    # reports first, purely for readability — treat (start, end) as the
+    # real period identity. was_restated stays per-tag (suffixed
+    # "<tag>_was_restated") since restatement is a property of one series,
+    # not of the period as a whole.
+    meta_cols = ["fy", "fp", "form", "filed"]
     frames = []
+    meta = None
     for tag in tags:
         frame = series(facts, tag)
-        if not frame.empty:
-            frames.append(frame.set_index(["end", "fy", "fp", "form"]))
+        if frame.empty:
+            continue
+        keys = ["start", "end"] if "start" in frame.columns else ["end"]
+        if meta is None:
+            meta = frame[keys + meta_cols].set_index(keys)
+        value_frame = frame[keys + [tag, "was_restated"]].set_index(keys)
+        value_frame = value_frame.rename(columns={"was_restated": f"{tag}_was_restated"})
+        frames.append(value_frame)
 
     if not frames:
         raise SystemExit("No requested tags available for this filer.")
+
+    frames = [meta] + frames
 
     merged = pd.concat(frames, axis=1).reset_index().sort_values("end")
     merged.insert(0, "entity_name", entity_name)
