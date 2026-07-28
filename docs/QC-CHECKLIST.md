@@ -18,3 +18,17 @@ Run this before any deliverable ships. Any failure blocks delivery.
 
 If any box is unchecked: do not ship. Fix at the source, not by hand-editing
 the draft.
+
+## Pre-Send Gate — outreach emails
+
+Separate gate, same principle. Run before any outreach email goes out.
+
+- [ ] `python scripts/lint_outreach.py --first-touch <draft.txt>` exits 0
+- [ ] Every `{{merge_field}}` filled; no `[VERIFY]`/`[EXAMPLE]` markers left
+- [ ] Recipient email verified from a primary source (firm team page,
+      publication about page) — never guessed from a name/domain pattern
+- [ ] First sentence names something the prospect actually published
+- [ ] Price stated explicitly
+- [ ] Touch logged in `outreach/tracking-sheet.csv` **at send time**, not
+      retroactively — `objection_type` is unrecoverable if not captured live
+- [ ] This is touch 1, 2, or 3 for this contact in this cycle — never a 4th

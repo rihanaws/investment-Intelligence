@@ -19,7 +19,7 @@ people is three rows).
 | `hook` | **Mandatory.** Specific to this person/firm: a piece they published, a sector they cover, a stated coverage gap. A row without a real hook produces a generic email that gets no reply — do not leave this blank or generic. |
 | `evidence_url` | Direct link to the thing named in `hook` |
 | `segment` | `RIA` or `Newsletter` (the two segments the curriculum recommends as primary/secondary — see Segment Selection below) |
-| `tier` | `A` (top 20, gets a personalized email from `templates/../prompts/` outreach assets) or `B` (remaining 40, gets the strong template) |
+| `tier` | `A` (top 20, gets a personalized email generated via `prompts/06-outreach-personalization.md`) or `B` (remaining 40, gets the `tier_b_template` in `email-templates.md`) |
 
 **Filling this in is deliberately not automated.** Real prospecting —
 finding actual people at actual firms, verifying their email, and finding a
@@ -68,6 +68,26 @@ database (adviserinfo.sec.gov/IAPD) or firm team pages, which needs
 per-firm manual verification in the same way. One `[EXAMPLE]` row is left
 as a template. To reach 60 total, add ~20 more newsletter rows (there are
 more names in the source list than were pulled here) and ~20-40 RIA rows.
+
+## `email-templates.md`
+
+The five message variants matching `tracking-sheet.csv`'s `variant` column:
+`tier_b_template`, `follow_up_1`, `follow_up_2`, and `linkedin` are fixed
+copy with `{{merge_field}}` slots; `tier_a_personalized` is generated
+per-prospect via `prompts/06-outreach-personalization.md`.
+
+**Before sending any drafted email, run the outreach linter:**
+
+```bash
+python scripts/lint_outreach.py --first-touch <draft.txt>
+```
+
+It enforces the same regulatory perimeter as the deliverables (it imports
+`lint_language.py`'s prohibited list directly, so the two can't drift), plus
+send-readiness rules specific to outreach: unfilled `{{merge_fields}}`,
+leftover `[VERIFY]`/`[EXAMPLE]` markers from `target-list.csv`,
+prospect-portfolio references, unearned superlatives, and the 150-word
+first-touch limit. Non-zero exit means do not send.
 
 ## `tracking-sheet.csv`
 

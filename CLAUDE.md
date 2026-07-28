@@ -36,15 +36,18 @@ local and gitignored per the convention below; only the toolkit itself
 A local production toolkit for fixed-scope, impersonal, factual equity
 research reports, built from the *30-Day Research Desk* curriculum. It is
 **scripts + templates + prompts**, not an app — there is no server, no
-database, no LLM API orchestration. The AI-drafting steps (extraction,
+database, no LLM API orchestration. `scripts/` holds five CLI tools (four
+report-production, one outreach). The AI-drafting steps (extraction,
 adversarial pass, red-team, drafting) are run manually by a human in their
 own ChatGPT/Claude/Gemini/NotebookLM session, using the files in `prompts/`
 as copy-paste inputs.
 
 Do not build a pipeline that calls LLM APIs to automate report drafting —
-that is explicitly out of scope. The four scripts in `scripts/` are the only
+that is explicitly out of scope. The five scripts in `scripts/` are the only
 executable automation in this repo, and each does one narrow, verifiable
-thing.
+thing. This applies to outreach too: `prompts/06-outreach-personalization.md`
+is a copy-paste prompt for a human's own LLM session, exactly like prompts
+01-05, and no script in this repo invents prospect names, emails, or hooks.
 
 As of the curriculum's Day 15/18 milestones, the repo also holds the
 business-development infrastructure that sits downstream of the toolkit
@@ -73,26 +76,35 @@ templates like `engagement-letter.md`, which legitimately discuss these
 terms in negation — e.g. "no price target") before considering the content
 done.
 
+**The perimeter covers outreach copy, not just deliverables.** A
+recommendation, rating, price target, or holdings reference in a sales email
+is the same regulatory problem as one in a report — and to a
+compliance-literate RIA principal it is a louder signal, because it says the
+preparer doesn't understand the line they're selling adherence to. Run
+`scripts/lint_outreach.py` on any drafted outreach email before sending.
+
 ## Repo layout
 
 ```text
-scripts/     Four CLI tools — see "Running the scripts" below
+scripts/     Five CLI tools — see "Running the scripts" below
 templates/   Report skeleton, disclaimers, engagement letter, SKU sheet,
              rubric, evidence index/tie-out CSVs, invoice
-prompts/     Exact LLM prompts for each production stage — paste into an
-             LLM UI by hand, do not wire these into API calls
+prompts/     Exact LLM prompts for each production stage (01-05) plus
+             Tier-A outreach personalization (06) — paste into an LLM UI by
+             hand, do not wire these into API calls
 docs/        SOP.md (time-boxed production stages), QC-CHECKLIST.md,
              reference/tag-map.md (XBRL tag notes, append as you learn them)
 sample-data/ Illustrative fixture CSVs (NOT real filings) so exhibits.py
              runs out of the box
 samples/     Fixtures for testing verify_quotes.py (valid + deliberately
              broken extraction JSON)
-outreach/    Day 15/19 target list + touch-tracking sheet (see its own
-             README) — committed, NOT gitignored, since it's business
-             infrastructure, not per-company work product. NOTE: contains
-             real named individuals (public newsletter writers) pulled via
-             web search; emails are deliberately left [VERIFY] rather than
-             guessed — see outreach/README.md before sending anything.
+outreach/    Day 15/19 target list + touch-tracking sheet + Day 16/17 email
+             templates (see its own README) — committed, NOT gitignored,
+             since it's business infrastructure, not per-company work
+             product. NOTE: contains real named individuals (public
+             newsletter writers) pulled via web search; emails are
+             deliberately left [VERIFY] rather than guessed — see
+             outreach/README.md before sending anything.
 landing/     Day 18 public landing page (self-contained static HTML, no
              build step, no external dependencies) — committed, not
              gitignored, since it's a reusable business asset like
@@ -259,6 +271,48 @@ delivery, not against templates that discuss these terms contractually.
 ```bash
 python scripts/lint_language.py <file1> [<file2> ...]
 ```
+
+**lint_outreach.py** — the outreach counterpart to `lint_language.py`. Run
+against a drafted outreach email before sending; non-zero exit means do not
+send.
+
+```bash
+python scripts/lint_outreach.py [--first-touch] <draft.txt> [<draft2.txt> ...]
+```
+
+It **imports `PROHIBITED` directly from `lint_language.py`** rather than
+keeping a second copy — the two lists cannot drift, and adding a phrase to
+`lint_language.py` automatically covers outreach. On top of that it enforces
+send-readiness rules the deliverable linter has no reason to know about:
+unfilled `{{merge_fields}}`, leftover `[VERIFY]`/`[EXAMPLE]` markers copied
+out of `outreach/target-list.csv`, prospect-portfolio references, unearned
+superlatives ("AI-powered", "best-in-class"), outcome overpromises, and —
+with `--first-touch` — the 150-word limit from
+`prompts/06-outreach-personalization.md` (signature excluded, taken as
+everything after the last blank line).
+
+One non-obvious design point worth preserving: this script matches against a
+**newline-flattened copy of the text**, then maps match offsets back to line
+numbers for reporting. `lint_language.py` scans line-by-line, which is fine
+for reports but silently misses phrases straddling a line break — and emails
+are wrapped far more aggressively than reports. Confirmed against
+`samples/sample_outreach_broken.txt`, where "price target" is split across
+lines 6-7: the line-by-line approach passed it, the flattened approach
+catches it (12 findings → 13). If you "simplify" this back to a per-line
+loop, you reintroduce that gap.
+
+Test fixtures follow the `verify_quotes.py` convention — one clean, one
+deliberately broken:
+
+```bash
+python scripts/lint_outreach.py --first-touch samples/sample_outreach_valid.txt   # expect exit 0
+python scripts/lint_outreach.py --first-touch samples/sample_outreach_broken.txt  # expect exit 1, 13 findings
+```
+
+The broken fixture deliberately exercises all four categories at once
+(unfilled merge fields, a `[VERIFY]` marker, a prospect-portfolio reference,
+and several perimeter phrases including the line-wrapped one) — if a change
+drops the count below 13, something stopped matching.
 
 **exhibits.py** — generates the 5 canonical exhibits at 200dpi. Each
 subcommand expects a specific input shape (see docstrings in the file);

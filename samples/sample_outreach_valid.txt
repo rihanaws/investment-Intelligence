@@ -1,0 +1,21 @@
+Subject: Sourced filing research for Flyover Stocks
+
+Todd — I read your piece on durable moats and shareholder-focused capital
+allocation, and noticed you lean on segment-level disclosure to test whether
+a moat is actually showing up in the numbers.
+
+I produce fixed-scope equity research from primary filings: every numeric
+claim and every quote traces to a cited SEC source, and quotes are verified
+verbatim against the filing text before delivery. No recommendations, no
+ratings, no price targets — factual extraction only.
+
+A recent example: for Block, Inc., segment reporting was restructured between
+FY2024 and FY2025, which makes the reported segment growth rates
+non-comparable year over year.
+
+An Earnings Brief (one company, one quarter, 3 pages) is $250 and turns
+around in 24 hours from transcript availability. I'll send the full Block
+sample if useful — no call needed.
+
+Rihan
+research@example-domain.com
