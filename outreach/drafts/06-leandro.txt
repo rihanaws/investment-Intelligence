@@ -1,0 +1,20 @@
+Subject: Filing extraction on a 24-hour turnaround
+
+Leandro — {{specific_piece_and_observation}}
+
+I produce fixed-scope research from primary filings on a fixed clock, usually
+the binding constraint for anyone publishing on a schedule. Every claim
+traces to a cited SEC source; every quote is checked verbatim. No
+recommendations, ratings, or price targets. AI-assisted drafting, all
+assertions verified.
+
+An example: Datadog's FY2025 revenue grew 28%, with roughly 75% of the
+increase from existing customers; customers at $1.0M+ ARR grew from 462 to
+603.
+
+An Earnings Brief is $250 — one company, one quarter, three pages, delivered
+24 hours from transcript availability. Happy to send the Datadog write-up as
+a sample.
+
+Sayem Abdullah Rihan
+rihan@afilo.io

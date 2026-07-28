@@ -1,0 +1,20 @@
+Subject: Cross-border filing research for Asian Century Stocks
+
+Michael — {{specific_piece_and_observation}}
+
+I produce fixed-scope research from primary filings, and cross-border filers
+are where the sourcing discipline earns its keep. Every claim traces to a
+cited source; every quote is checked verbatim against the filing text. No
+recommendations, ratings, or price targets. AI-assisted drafting, all
+assertions verified.
+
+The trap, concretely: Shopify is a foreign private issuer that voluntarily
+files domestic forms — 40-F through FY2023, then 10-K. Its SEC XBRL data only
+goes back to FY2022, so pulling a "10-year history" programmatically silently
+returns three years, with no error.
+
+A Company Deep-Dive is $350, an Earnings Brief $250. Happy to send the
+Shopify write-up as a sample.
+
+Sayem Abdullah Rihan
+rihan@afilo.io
