@@ -458,6 +458,31 @@
     color: var(--slate);
     margin-top: 4px;
   }
+  form.contact button[disabled] { opacity: 0.55; cursor: progress; }
+  /* Status region is always in the DOM so screen readers announce into it;
+     it just has nothing to say until a submit resolves. */
+  .form-status {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-top: 2px;
+  }
+  .form-status:empty { display: none; }
+  .form-status.is-ok {
+    color: var(--ink);
+    border-left: 2px solid var(--accent);
+    padding-left: 10px;
+  }
+  .form-status.is-error {
+    color: var(--ink);
+    border-left: 2px solid #b4232a;
+    padding-left: 10px;
+  }
+  .contact-fallback {
+    margin-top: 22px;
+    font-size: 0.88rem;
+    color: var(--slate);
+  }
+  .contact-fallback a { color: var(--ink); }
 
   footer {
     border-top: 1px solid var(--line);
@@ -636,7 +661,12 @@
     <div class="section-head"><span class="section-num">04</span><h2>Request a sample</h2></div>
     <p class="section-sub">Send a company you already cover and we'll send back the report structure and a redacted sample, no commitment. Or ask for a $350 first deep-dive.</p>
 
-    <form class="contact" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Sent — we reply within one business day';">
+    <!-- Replace FORM_ID with your own Formspree form ID (formspree.io →
+         New Form → the endpoint looks like https://formspree.io/f/abcdwxyz).
+         Until it is replaced the form refuses to submit and points the
+         visitor at the mailto: fallback below, rather than silently
+         pretending to have sent. -->
+    <form class="contact" action="https://formspree.io/f/FORM_ID" method="POST">
       <div>
         <label for="name">Name</label>
         <input id="name" name="name" type="text" required>
@@ -668,8 +698,15 @@
         <textarea id="notes" name="notes"></textarea>
       </div>
       <button class="btn btn-primary" type="submit">Send request</button>
-      <p class="form-note">This form is a static template — wire it to your own inbox or form backend before publishing live.</p>
+      <p class="form-status" role="status" aria-live="polite"></p>
+      <p class="form-note">We reply within one business day. Your details are used only to answer this request — no list, no resale.</p>
     </form>
+
+    <p class="contact-fallback">
+      Prefer email? Write to
+      <a href="mailto:rihan@afilo.io?subject=Sample%20report%20request">rihan@afilo.io</a>
+      directly.
+    </p>
   </div>
 </section>
 
@@ -679,6 +716,84 @@
     <span>Not a registered investment adviser · not investment advice</span>
   </div>
 </footer>
+
+<script>
+/* Contact form submit.
+
+   Submits to Formspree over fetch so the visitor stays on the page. The
+   important property here is that it NEVER reports success it didn't get:
+   the previous version printed "Sent" on submit without transmitting
+   anything, so a real prospect would have silently vanished. Every failure
+   path below ends by naming the email address instead.
+
+   With JS disabled the form still works — it falls back to a native POST to
+   the same endpoint, which Formspree renders its own confirmation page for.
+   The mailto: fallback under the form is always visible regardless. */
+(function () {
+  var form = document.querySelector('form.contact');
+  if (!form) return;
+
+  var status = form.querySelector('.form-status');
+  var button = form.querySelector('button[type="submit"]');
+  var EMAIL = 'rihan@afilo.io';
+
+  function say(message, ok) {
+    status.textContent = message;
+    status.className = 'form-status ' + (ok ? 'is-ok' : 'is-error');
+  }
+
+  form.addEventListener('submit', function (event) {
+    // Unconfigured endpoint: refuse rather than post to a dead URL.
+    if (form.action.indexOf('FORM_ID') !== -1) {
+      event.preventDefault();
+      say('This form isn’t connected yet. Please email ' + EMAIL + ' — sorry for the detour.', false);
+      return;
+    }
+
+    if (!window.fetch) return;  // let the native POST handle it
+    event.preventDefault();
+
+    var original = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    say('', true);
+
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { Accept: 'application/json' }
+    })
+      .then(function (response) {
+        if (response.ok) {
+          form.reset();
+          say('Thank you — your request is in. We’ll be in touch shortly.', true);
+          button.textContent = 'Sent';
+          return;
+        }
+        // Surface Formspree's own validation text when it gives us one.
+        return response.json().then(function (data) {
+          var detail = data && data.errors && data.errors.length
+            ? data.errors.map(function (e) { return e.message; }).join(', ')
+            : 'Something went wrong on our end';
+          // Formspree's messages arrive unpunctuated; don't double up if one isn't.
+          if (!/[.!?]$/.test(detail)) detail += '.';
+          say(detail + ' Please email ' + EMAIL + ' instead.', false);
+          button.disabled = false;
+          button.textContent = original;
+        }).catch(function () {
+          say('Something went wrong on our end. Please email ' + EMAIL + ' instead.', false);
+          button.disabled = false;
+          button.textContent = original;
+        });
+      })
+      .catch(function () {
+        say('Couldn’t reach the server — check your connection, or email ' + EMAIL + ' instead.', false);
+        button.disabled = false;
+        button.textContent = original;
+      });
+  });
+})();
+</script>
 
 </body>
 </html>

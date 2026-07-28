@@ -108,8 +108,11 @@ outreach/    Day 15/19 target list + touch-tracking sheet + Day 16/17 email
 landing/     Day 18 public landing page (self-contained static HTML, no
              build step, no external dependencies) — committed, not
              gitignored, since it's a reusable business asset like
-             templates/. See landing/README.md before publishing live —
-             the contact form does not actually send anywhere yet.
+             templates/. The contact form POSTs to Formspree; the endpoint
+             ID is still the `FORM_ID` placeholder, and the form
+             deliberately refuses to submit (pointing at the mailto:
+             fallback) until it's replaced. See landing/README.md before
+             publishing live.
 ```
 
 `engagements/` (per-company work product: raw filings, converted text,
