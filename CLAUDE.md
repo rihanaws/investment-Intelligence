@@ -272,6 +272,35 @@ delivery, not against templates that discuss these terms contractually.
 python scripts/lint_language.py <file1> [<file2> ...]
 ```
 
+**Line-wrap gap (found and fixed July 2026).** The original implementation
+scanned line-by-line, which silently missed any prohibited phrase straddling
+a newline — and every report draft is wrapped. A draft reading "...converged
+around a price\ntarget of $95" passed the shipping gate cleanly. Matching now
+happens inside `find_prohibited()`, against a **whitespace-flattened copy** of
+the text, with match offsets mapped back to line numbers for reporting. The
+flattening is whitespace-only, so it can't manufacture a match that isn't
+really there — it only closes the gap where a real one was split in two.
+
+Verify with `samples/sample_draft_wrapped_violation.md`, which wraps three
+prohibited phrases across line breaks on purpose:
+
+```bash
+python scripts/lint_language.py samples/sample_draft_wrapped_violation.md
+# expect exit 1 and exactly 3 findings: price target (L4), guarantee (L7),
+# We recommend (L10). The old per-line scan found only 1 of the 3.
+```
+
+`find_prohibited(text, patterns)` is the shared entry point — `lint_outreach.py`
+imports it (along with `PROHIBITED`) rather than duplicating the offset-mapping
+logic, so the fix can't be half-applied to one linter and not the other. If you
+"simplify" either script back to a per-line `re.search` loop, you reintroduce
+this gap in both.
+
+Note that `templates/scope-sheet.md` and `templates/sku-sheet.md` fail this
+linter by design — they discuss the prohibited terms in negation ("No
+recommendation, rating, or price target"). That is the documented reason to
+run this against report drafts only, not contract templates.
+
 **lint_outreach.py** — the outreach counterpart to `lint_language.py`. Run
 against a drafted outreach email before sending; non-zero exit means do not
 send.
@@ -291,15 +320,9 @@ with `--first-touch` — the 150-word limit from
 `prompts/06-outreach-personalization.md` (signature excluded, taken as
 everything after the last blank line).
 
-One non-obvious design point worth preserving: this script matches against a
-**newline-flattened copy of the text**, then maps match offsets back to line
-numbers for reporting. `lint_language.py` scans line-by-line, which is fine
-for reports but silently misses phrases straddling a line break — and emails
-are wrapped far more aggressively than reports. Confirmed against
-`samples/sample_outreach_broken.txt`, where "price target" is split across
-lines 6-7: the line-by-line approach passed it, the flattened approach
-catches it (12 findings → 13). If you "simplify" this back to a per-line
-loop, you reintroduce that gap.
+It calls `find_prohibited()` from `lint_language.py` for the phrase matching
+itself (see the line-wrap note in that script's section above) and adds only
+the outreach-specific checks on top.
 
 Test fixtures follow the `verify_quotes.py` convention — one clean, one
 deliberately broken:
@@ -334,8 +357,15 @@ fixtures:
 ```bash
 python scripts/verify_quotes.py samples/sample_extraction_valid.json samples/   # expect exit 0
 python scripts/verify_quotes.py samples/sample_extraction_broken.json samples/  # expect exit 1
+python scripts/lint_language.py samples/sample_draft_wrapped_violation.md       # expect exit 1, 3 findings
+python scripts/lint_outreach.py --first-touch samples/sample_outreach_valid.txt   # expect exit 0
+python scripts/lint_outreach.py --first-touch samples/sample_outreach_broken.txt  # expect exit 1, 13 findings
 python scripts/exhibits.py all --data-dir sample-data/ --out-dir /tmp/exhibits-test
 ```
+
+The two linters share `find_prohibited()`, so run **both** fixture sets after
+touching either script — a change to the matching logic in `lint_language.py`
+silently changes `lint_outreach.py`'s behavior too.
 
 If you touch `financials.py`, smoke-test it against a real CIK before
 considering the change done — the XBRL response shape has enough real-world

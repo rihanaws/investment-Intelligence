@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lint_language import PROHIBITED  # noqa: E402  single source of truth
+from lint_language import PROHIBITED, find_prohibited  # noqa: E402  single source of truth
 
 # Outreach-specific additions. These are phrases that are unremarkable in a
 # report but are perimeter violations or credibility leaks in sales copy.
@@ -65,33 +65,16 @@ def scan(path: Path, first_touch: bool = False) -> int:
     text = path.read_text(encoding="utf-8", errors="ignore")
     hits = 0
 
-    # Emails are wrapped much harder than reports, so a prohibited phrase
-    # routinely straddles a line break ("...has a price\ntarget that...").
-    # lint_language.py scans line-by-line and would miss those, so match
-    # against a newline-flattened copy and map offsets back to line numbers
-    # for reporting. Confirmed against samples/sample_outreach_broken.txt,
-    # where "price target" is split across lines 6-7 and was silently passing.
-    flat = re.sub(r"\s+", " ", text)
-    line_starts = []
-    offset = 0
-    for line in text.splitlines(keepends=True):
-        line_starts.append(offset)
-        offset += len(re.sub(r"\s+", " ", line))
-
-    def line_of(pos: int) -> int:
-        lo = 1
-        for i, start in enumerate(line_starts, start=1):
-            if start <= pos:
-                lo = i
-            else:
-                break
-        return lo
-
-    for pattern in PROHIBITED + OUTREACH_PROHIBITED:
-        for match in re.finditer(pattern, flat, flags=re.IGNORECASE):
-            line_no = line_of(match.start())
-            print(f"{path.name}:{line_no}: BLOCKED [{pattern}] -> {match.group(0)}")
-            hits += 1
+    # find_prohibited() matches against a newline-flattened copy so phrases
+    # straddling a line break are still caught — see its docstring. Emails
+    # are wrapped harder than reports, which is where this gap was first
+    # found, but it lives in lint_language.py now because report drafts have
+    # exactly the same exposure.
+    for line_no, pattern, matched in find_prohibited(
+        text, PROHIBITED + OUTREACH_PROHIBITED
+    ):
+        print(f"{path.name}:{line_no}: BLOCKED [{pattern}] -> {matched}")
+        hits += 1
 
     for line_no, line in enumerate(text.splitlines(), start=1):
         for pattern, label in UNFILLED:
