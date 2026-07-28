@@ -139,6 +139,30 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+`.venv/` is gitignored, so a fresh clone (or a machine where it was never
+built) has no interpreter with `pandas`/`matplotlib` and `exhibits.py` fails
+with `ModuleNotFoundError: No module named 'matplotlib'`. That is an
+environment gap, not a code bug — build the venv and re-run.
+
+**Two setup gotchas worth knowing:**
+
+- **Don't rely on a bare `python3`.** If another project's venv is active,
+  `which python3` can resolve outside this repo and the install lands in the
+  wrong environment. Build with an explicit interpreter
+  (`/opt/homebrew/bin/python3.13 -m venv .venv`) and invoke scripts as
+  `.venv/bin/python scripts/<name>.py` when in doubt.
+- **Avoid the newest Python for this venv.** The toolkit was built and
+  verified on **Python 3.13**; 3.14 is the current Homebrew default but
+  risks missing wheels for `pandas`/`numpy`/`matplotlib`, which would force
+  slow source builds.
+
+Verified working July 2026 on Python 3.13.13 with pandas 3.0.5, matplotlib
+3.11.1, numpy 2.5.1, requests 2.34.2, beautifulsoup4 4.15.0, lxml 6.1.1 —
+all five exhibits render correctly on that set, including the `$`-escaping
+and waterfall-math regression cases. `requirements.txt` deliberately pins
+floors (`>=`) rather than exact versions; the above is the combination
+actually tested, not a constraint.
+
 **financials.py** — fetch SEC XBRL company facts, normalize into a CSV.
 Before running for real, edit the `USER_AGENT` constant at the top of the
 file to a real name/email — the SEC requires a descriptive User-Agent and
