@@ -7,20 +7,28 @@ similar sandboxed environment).
 
 ## Before going live
 
-- **Set the Formspree form ID.** The form POSTs to
-  `https://formspree.io/f/FORM_ID` — replace `FORM_ID` with a real one
-  (formspree.io → New Form; the endpoint looks like
-  `https://formspree.io/f/abcdwxyz`). **Until you do, the form deliberately
-  refuses to submit** and tells the visitor to email `rihan@afilo.io`
-  instead. That refusal is the point: the original version printed "Sent"
-  without transmitting anything, so a real prospect would have silently
-  vanished. A form that admits it isn't wired up costs one lead; a form
-  that fakes success costs every lead and you never find out.
+- **Send one real test submission before publishing.** The form POSTs to
+  `https://formspree.io/f/xanpqweb`. The endpoint resolves (verified July
+  2026), and the page sends the right fields to it — but no live
+  submission has been made, so **it is still unproven that mail actually
+  lands in your inbox.** Formspree also requires confirming the
+  destination address on first use, and some accounts hold the first
+  submission for verification. Open the published page, submit the form
+  once yourself, and confirm the email arrives. Do that before any
+  outreach goes out, not after — a prospect's reply is the worst possible
+  thing to lose.
 
-  Free tier is ~50 submissions/month, which is well above the curriculum's
-  60-name / 3-touch outreach volume. Nothing else in the page depends on
-  Formspree — swap the `action` for any endpoint that accepts a POST and
-  returns JSON, and the handler works unchanged.
+  Free tier is ~50 submissions/month, well above the curriculum's 60-name
+  / 3-touch outreach volume. Nothing else in the page depends on Formspree
+  — swap the `action` for any endpoint that accepts a POST and returns
+  JSON, and the handler works unchanged.
+
+  The handler still guards against an `action` containing `FORM_ID`: if
+  the endpoint is ever reset to a placeholder, the form refuses to submit
+  and points at the mailto: fallback rather than posting to a dead URL.
+  Keep that guard — the original version printed "Sent" without
+  transmitting anything, and a form that fakes success costs every lead
+  while looking healthy.
 - **Replace `[Preparer]`-style placeholders** — there are none left in the
   visible copy, but confirm the disclaimer text matches
   `templates/standing-disclaimer.txt` exactly if that template changes.

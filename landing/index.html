@@ -661,12 +661,12 @@
     <div class="section-head"><span class="section-num">04</span><h2>Request a sample</h2></div>
     <p class="section-sub">Send a company you already cover and we'll send back the report structure and a redacted sample, no commitment. Or ask for a $350 first deep-dive.</p>
 
-    <!-- Replace FORM_ID with your own Formspree form ID (formspree.io →
-         New Form → the endpoint looks like https://formspree.io/f/abcdwxyz).
-         Until it is replaced the form refuses to submit and points the
-         visitor at the mailto: fallback below, rather than silently
+    <!-- Formspree endpoint. Submissions land in the inbox configured on
+         that form at formspree.io. If this is ever reset to a placeholder
+         containing FORM_ID, the handler below refuses to submit and points
+         the visitor at the mailto: fallback rather than silently
          pretending to have sent. -->
-    <form class="contact" action="https://formspree.io/f/FORM_ID" method="POST">
+    <form class="contact" action="https://formspree.io/f/xanpqweb" method="POST">
       <div>
         <label for="name">Name</label>
         <input id="name" name="name" type="text" required>
