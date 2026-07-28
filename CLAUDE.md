@@ -164,9 +164,11 @@ floors (`>=`) rather than exact versions; the above is the combination
 actually tested, not a constraint.
 
 **financials.py** — fetch SEC XBRL company facts, normalize into a CSV.
-Before running for real, edit the `USER_AGENT` constant at the top of the
-file to a real name/email — the SEC requires a descriptive User-Agent and
-will 403/block generic ones.
+The `USER_AGENT` constant at the top of the file is set to a real
+name/email (the SEC requires a descriptive User-Agent and will 403/block
+generic ones); confirmed accepted by `data.sec.gov` in July 2026. If you
+fork this repo, replace it with your own contact — do not send requests
+under someone else's identity.
 
 ```bash
 python scripts/financials.py <CIK> <tag1> [<tag2> ...] --out out/company.csv
@@ -399,7 +401,19 @@ three bugs documented above) that fixture data alone won't catch
 regressions. Five CIKs have already served this purpose and are good
 defaults, each chosen because it broke something the others didn't:
 
-- `0000320193` (Apple — simple, single-segment; the baseline case)
+- `0000320193` (Apple — simple, single-segment; the baseline case). **Do
+  not request `Revenues` for Apple.** The tag is present in `companyfacts`,
+  but its facts stop at 2018-09-29 — Apple moved to
+  `RevenueFromContractWithCustomerExcludingAssessedTax` on ASC 606
+  adoption. Requesting `Revenues` for recent periods returns a fully
+  `NaN` revenue column *and* blank `fy`/`fp`/`form`/`filed`, because that
+  display metadata is taken from the first requested tag, which has no
+  rows in range. This looks alarmingly like the cross-tag join bug (#2
+  below) but is not one — it's a stale-tag request, and the fix is to ask
+  for the right tag. Confirmed July 2026: `Revenues` has 11 facts ending
+  2018-09-29; the ASC 606 tag has 113 ending 2026-03-28. A tag being
+  *present* is not evidence it's *current*; check the fact date range
+  before concluding the script dropped data.
 - `1512673` (Block, Inc. — multi-segment, category relabeling across
   filings, a real historical restatement)
 - `1561550` (Datadog, Inc. — single reportable segment but a different

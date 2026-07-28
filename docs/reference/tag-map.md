@@ -16,6 +16,30 @@ quirk.
 | Operating income | `OperatingIncomeLoss` | — | — |
 | Restaurant/retail revenue (food & beverage specifically) | `FoodAndBeverageRevenue` | `Revenues` (total, includes delivery/other) | Chipotle reports both — `Revenues` is the total ($11,925.6M FY2025); `FoodAndBeverageRevenue` is the subset used for the "digital sales as % of food and beverage revenue" metric in MD&A. Don't conflate the two when replicating a percentage the company discloses. |
 
+## Present-but-stale tags (a tag existing ≠ a tag being current)
+
+A filer that switched tags mid-history keeps the **old tag in
+`companyfacts` forever**, holding only its pre-switch facts. Requesting it
+for recent periods returns an entirely `NaN` column — plus blank
+`fy`/`fp`/`form`/`filed` if it was the *first* tag requested, since that
+display metadata comes from the first requested tag and there are no rows
+in range to take it from. The output looks like the cross-tag join bug but
+isn't; nothing was dropped, the tag simply has no recent data.
+
+Before concluding `financials.py` lost data, check the tag's actual fact
+date range:
+
+```python
+units = facts["facts"]["us-gaap"][TAG]["units"]["USD"]
+print(min(u["end"] for u in units), max(u["end"] for u in units), len(units))
+```
+
+- **Apple Inc.** (CIK 320193): `Revenues` is present but holds only 11
+  facts ending **2018-09-29** — Apple moved to
+  `RevenueFromContractWithCustomerExcludingAssessedTax` on ASC 606
+  adoption, which has 113 facts running to 2026-03-28. Use the ASC 606 tag
+  for any Apple period after FY2018. Confirmed July 2026.
+
 ## Known cross-tag `fp` label mismatches
 
 Some filers label the same `(start, end)` reporting window with a

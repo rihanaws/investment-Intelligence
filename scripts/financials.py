@@ -12,7 +12,7 @@ import time
 import pandas as pd
 import requests
 
-USER_AGENT = "ResearchDesk research@yourdomain.com"  # required by SEC; replace with your own contact
+USER_AGENT = "Sayem Abdullah Rihan rihan@afilo.io"  # required by SEC; must be a real contact
 BASE_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 MIN_INTERVAL_S = 0.15  # stay well under SEC's published request-rate guidance
 PERIODS_TO_KEEP = 12
